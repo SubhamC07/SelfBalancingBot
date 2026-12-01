@@ -61,6 +61,15 @@
     </sensor>
 </gazebo>
 
+<gazebo reference="base_link">
+  <sensor name="base_imu" type="imu">
+    <always_on>true</always_on>
+    <update_rate>100</update_rate>
+    <visualize>false</visualize>
+    <topic>/imu</topic>
+  </sensor>
+</gazebo>
+
 <gazebo reference="fake_camera_1">
   <sensor type="camera" name="ov_camera">
     <update_rate>15</update_rate>

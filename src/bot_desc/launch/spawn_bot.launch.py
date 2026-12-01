@@ -37,6 +37,46 @@ def generate_launch_description():
         default_value='default',
         description='Gazebo world in which to spawn the robot'
     )
+    start_balancer_arg = DeclareLaunchArgument(
+        'start_balancer',
+        default_value='false',
+        description='Start the IMU balance controller'
+    )
+    balance_axis_arg = DeclareLaunchArgument(
+        'balance_axis',
+        default_value='roll',
+        description='IMU axis used to measure forward/back tilt: roll or pitch'
+    )
+    balance_kp_arg = DeclareLaunchArgument(
+        'balance_kp',
+        default_value='1.5',
+        description='Balance proportional gain'
+    )
+    balance_kd_arg = DeclareLaunchArgument(
+        'balance_kd',
+        default_value='0.2',
+        description='Balance angular-rate damping gain'
+    )
+    balance_setpoint_arg = DeclareLaunchArgument(
+        'balance_setpoint',
+        default_value='0.0',
+        description='Upright IMU angle in radians'
+    )
+    balance_max_speed_arg = DeclareLaunchArgument(
+        'balance_max_speed',
+        default_value='0.4',
+        description='Maximum balance linear speed in m/s'
+    )
+    balance_max_tilt_arg = DeclareLaunchArgument(
+        'balance_max_tilt',
+        default_value='1.2',
+        description='Disable drive command above this tilt in radians'
+    )
+    balance_sign_arg = DeclareLaunchArgument(
+        'balance_sign',
+        default_value='1.0',
+        description='Balance command direction; use -1.0 to reverse'
+    )
 
     ign_res = os.environ.get('IGN_GAZEBO_RESOURCE_PATH', '')
     ign_res += f":{pkg_rover_share}/models"
@@ -106,11 +146,29 @@ def generate_launch_description():
 
                     '-x', '0.0', 
                     '-y', '0.0', 
-                    '-z', '0.4550', 
+                    '-z', '0.005',
                     '-Y', '1.57',
                 ],
             )
         ]
+    )
+
+    balance_node = Node(
+        package='bot_balance',
+        executable='balance',
+        name='self_balancer',
+        output='screen',
+        parameters=[{
+            'use_sim_time': LaunchConfiguration('use_sim_time'),
+            'balance_axis': LaunchConfiguration('balance_axis'),
+            'kp': LaunchConfiguration('balance_kp'),
+            'kd': LaunchConfiguration('balance_kd'),
+            'setpoint': LaunchConfiguration('balance_setpoint'),
+            'max_linear_speed': LaunchConfiguration('balance_max_speed'),
+            'max_tilt': LaunchConfiguration('balance_max_tilt'),
+            'control_sign': LaunchConfiguration('balance_sign'),
+        }],
+        condition=IfCondition(LaunchConfiguration('start_balancer')),
     )
 
     jsp_node = Node(
@@ -245,6 +303,14 @@ def generate_launch_description():
         start_gazebo_arg,
         world_file_arg,
         world_name_arg,
+        start_balancer_arg,
+        balance_axis_arg,
+        balance_kp_arg,
+        balance_kd_arg,
+        balance_setpoint_arg,
+        balance_max_speed_arg,
+        balance_max_tilt_arg,
+        balance_sign_arg,
         SetEnvironmentVariable(
             name="IGN_GAZEBO_RESOURCE_PATH",
             value=ign_res
@@ -260,4 +326,5 @@ def generate_launch_description():
         gazebo_launch,
         rsp_node,
         spawn_rover,
+        balance_node,
     ])
